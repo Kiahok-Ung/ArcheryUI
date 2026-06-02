@@ -11,11 +11,13 @@ import {
   Platform
 } from 'react-native';
 import PlayerStatistic from './components/PlayerStatistic';
+import Stakeholder from './components/Stakeholder';
 
 // Use 10.0.2.2 for Android emulator to access PC localhost, otherwise localhost
 const API_BASE_URL = Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
 
 export default function App() {
+  const [role, setRole] = useState('archer'); // 'archer' | 'stakeholder'
   const [archers, setArchers] = useState([]);
   const [selectedArcher, setSelectedArcher] = useState(null);
   const [matches, setMatches] = useState([]);
@@ -73,31 +75,55 @@ export default function App() {
     </TouchableOpacity>
   );
 
+  const renderArcherView = () => (
+    !selectedArcher ? (
+      <>
+        <Text style={styles.header}>Archery Roster</Text>
+        {loading ? (
+          <ActivityIndicator size="large" color="#0000ff" style={styles.loader} />
+        ) : (
+          <FlatList
+            data={archers}
+            keyExtractor={(item) => item.ArcherID.toString()}
+            renderItem={renderArcherItem}
+            ListEmptyComponent={<Text style={styles.emptyText}>No archers found. Make sure your database is imported!</Text>}
+          />
+        )}
+      </>
+    ) : (
+      <PlayerStatistic
+        selectedArcher={selectedArcher}
+        onBack={() => setSelectedArcher(null)}
+        matches={matches}
+        loadingMatches={loadingMatches}
+      />
+    )
+  );
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
-        {!selectedArcher ? (
-          <>
-            <Text style={styles.header}>Archery Roster</Text>
-            {loading ? (
-              <ActivityIndicator size="large" color="#0000ff" style={styles.loader} />
-            ) : (
-              <FlatList
-                data={archers}
-                keyExtractor={(item) => item.ArcherID.toString()}
-                renderItem={renderArcherItem}
-                ListEmptyComponent={<Text style={styles.emptyText}>No archers found. Make sure your database is imported!</Text>}
-              />
-            )}
-          </>
-        ) : (
-          <PlayerStatistic
-            selectedArcher={selectedArcher}
-            onBack={() => setSelectedArcher(null)}
-            matches={matches}
-            loadingMatches={loadingMatches}
-          />
-        )}
+        {/* Role toggle: switch between the Archer and Recorder experiences */}
+        <View style={styles.roleToggle}>
+          <TouchableOpacity
+            style={[styles.roleButton, role === 'archer' && styles.roleButtonActive]}
+            onPress={() => { setRole('archer'); setSelectedArcher(null); }}
+          >
+            <Text style={[styles.roleButtonText, role === 'archer' && styles.roleButtonTextActive]}>
+              Archer
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.roleButton, role === 'stakeholder' && styles.roleButtonActive]}
+            onPress={() => setRole('stakeholder')}
+          >
+            <Text style={[styles.roleButtonText, role === 'stakeholder' && styles.roleButtonTextActive]}>
+              Recorder
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {role === 'archer' ? renderArcherView() : <Stakeholder apiBaseUrl={API_BASE_URL} />}
         <StatusBar style="auto" />
       </View>
     </SafeAreaView>
@@ -113,6 +139,30 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     padding: 16,
+  },
+  roleToggle: {
+    flexDirection: 'row',
+    backgroundColor: '#e9e9ee',
+    borderRadius: 10,
+    padding: 4,
+    marginBottom: 16,
+  },
+  roleButton: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  roleButtonActive: {
+    backgroundColor: '#007AFF',
+  },
+  roleButtonText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#555',
+  },
+  roleButtonTextActive: {
+    color: '#fff',
   },
   header: {
     fontSize: 24,
